@@ -812,8 +812,75 @@ details.ad-d pre{white-space:pre-wrap;font:12px/1.45 var(--mono);color:var(--ivo
       ${p.entries.map(e => `<tr class="clk" data-go="#tournament:${e.tournament_id}" tabindex="0"><td class="sm">${esc(day(e.date))}</td><td>${esc(e.name)} ${badge(e.phase)}</td><td>${badge(e.payment_status)}</td><td class="hide-s">${e.checked_in ? 'Yes' : 'No'}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="ad-clear">No entries.</div>'}</section>`;
     if(p.history) h += `<section class="ad-sec"><h2>Admin history</h2>${p.history.length ? `<div class="ad-tw"><table class="ad-t"><tbody>${p.history.map(a => `<tr><td class="sm">${esc(when(a.at))}</td><td>${esc(a.who)}</td><td class="mono sm">${esc(a.action)}</td><td>${badge(a.outcome)}</td><td class="sm">${esc(a.reason || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="ad-clear">No admin actions on this player.</div>'}</section>`;
+    // MEM-09: data requests (download everything held / anonymise), admin-only. Hidden if the database part isn't installed yet.
+    let er = null; try{ er = await rpc('admin_player_erasure', { p_player: p.id }); }catch(_){ er = null; }
+    A.perase = er;
+    if(er && (er.can || er.done)){
+      h += `<section class="ad-sec"><h2>Player data requests</h2>`;
+      if(er.done){
+        h += `<div class="ad-banner"><b>Anonymised</b> ${esc(when(er.done.at))}${er.done.by ? ' by ' + esc(er.done.by) : ''} · <span class="mono">${esc(er.done.ref)}</span> — ${esc(er.done.reason)}. Name, email, picture and sign-in removed; results and money records kept.</div>`;
+        if(er.can && (!er.done.files_done || !er.done.signin_done)) h += `<div class="ad-warn">Not finished: ${!er.done.files_done ? 'picture files' : ''}${!er.done.files_done && !er.done.signin_done ? ' and ' : ''}${!er.done.signin_done ? 'sign-in' : ''} still to remove. <button type="button" class="ad-btn sm" data-perase>Finish anonymising</button></div>`;
+      }
+      if(er.can){
+        h += `<p class="ad-muted sm">For a player’s request under data protection law. Answer within one month — see the data protection procedures.</p><div class="ad-links"><button type="button" class="ad-btn ghost sm" data-pdexport>Download player data</button>`;
+        if(!er.done && !p.you) h += er.block ? `<button type="button" class="ad-btn danger sm" disabled>Anonymise account</button></div><p class="ad-muted sm">Can’t anonymise yet: ${esc(er.block)}.</p>` : `<button type="button" class="ad-btn danger sm" data-perase>Anonymise account</button></div>`;
+        else h += `</div>`;
+      }
+      h += `</section>`;
+    }
     h += `<p class="ad-muted sm">Account created ${esc(when(p.signed_up))} · id <span class="mono">${esc(p.id)}</span></p>`;
     return h;
+  }
+  function pdFile(name, type, text){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function pdReadable(d, who){
+    const lab = k => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+    const cell = v => v == null ? '—' : typeof v === 'object' ? esc(JSON.stringify(v)) : esc(String(v));
+    const block = v => v == null || (Array.isArray(v) && !v.length) ? '<p class="none">None held.</p>'
+      : Array.isArray(v) ? (() => { const cols = [...new Set(v.flatMap(o => Object.keys(o || {})))];
+          return `<table><thead><tr>${cols.map(c => `<th>${esc(lab(c))}</th>`).join('')}</tr></thead><tbody>${v.map(o => `<tr>${cols.map(c => `<td>${cell(o[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`; })()
+      : `<table><tbody>${Object.entries(v).map(([k, x]) => `<tr><th>${esc(lab(k))}</th><td>${cell(x)}</td></tr>`).join('')}</tbody></table>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tournza — your data</title><style>body{font-family:Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#111;font-size:14px}h1{font-size:22px}h2{font-size:16px;margin-top:28px;border-bottom:2px solid #1d4ed8;padding-bottom:4px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2ff}.none{color:#666}</style></head><body>
+      <h1>Personal data held by Tournza — ${esc(who)}</h1><p>Prepared ${esc(when(new Date().toISOString()))} by Tournza Ltd (admin@tournza.co.uk). Other people’s personal data is left out.</p>
+      ${Object.entries(d).filter(([k]) => k !== 'about').map(([k, v]) => `<h2>${esc(lab(k))}</h2>${block(v)}`).join('')}</body></html>`;
+  }
+  function pdExportModal(){
+    const p = A.pdata;
+    actionModal({
+      title: 'Download player data', submit: 'Download',
+      intro: `<p>Everything Tournza holds about <b>${esc(p.name)}</b>: account, profile, entries, results, matches and scoring, payments, refunds, chargebacks, prizes, reported problems, suspension and admin notes. Other people’s data is left out.</p>
+        <p class="ad-muted">You get two files: a readable page to send them (opens in any browser, can be printed to PDF) and a data file (JSON) if they ask for a portable copy. The download is recorded in the audit log.</p>`,
+      reasonLabel: 'Reason (e.g. “Access request by email on 3 Dec”)',
+      run: async (f, reason) => {
+        const r = await rpc('admin_player_export', { p_player: p.id, p_reason: reason });
+        if(!r || !r.ok) return r || { ok:false, error: 'That didn’t work' };
+        const slug = String(p.name || 'player').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'player', dt = new Date().toISOString().slice(0, 10);
+        pdFile(`tournza-data-${slug}-${dt}.html`, 'text/html', pdReadable(r.data, p.name));
+        pdFile(`tournza-data-${slug}-${dt}.json`, 'application/json', JSON.stringify(r.data, null, 2));
+        return r;
+      },
+      done: () => 'Downloaded — recorded in the audit log',
+    });
+  }
+  function pdEraseModal(){
+    const p = A.pdata, again = !!(A.perase && A.perase.done);
+    actionModal({
+      title: again ? 'Finish anonymising' : 'Anonymise account', submit: again ? 'Finish' : 'Anonymise', danger: true,
+      intro: again ? `<p>Removes whatever is left (picture files and/or sign-in) for this account.</p>` : `<p>For a deletion request from <b>${esc(p.name)}</b>. This can’t be undone.</p>
+        <p><b>Removed:</b> their name (becomes “Deleted player” everywhere), email, profile picture, and their sign-in — they can’t log in again.</p>
+        <p><b>Kept:</b> results, fixtures and rankings (under “Deleted player”, so other players’ records stay right) and payment, refund, chargeback and prize records for 6 years, as the law requires. Tell them this when you reply.</p>
+        <p class="ad-muted">Download their data first if they also asked for a copy.</p>`,
+      reasonLabel: again ? '' : 'Reason (e.g. “Deletion request by email on 3 Dec”)',
+      confirm: again ? '' : `Anonymise ${esc(p.name)}’s account permanently`,
+      run: async (f, reason) => {
+        const { data, error } = await A.sb.functions.invoke('admin-erase', { body: { player: p.id, reason: reason || (A.perase.done && A.perase.done.reason) || '' } });
+        if(error){ let msg = error.message; try{ const j = await error.context.json(); msg = j.error || msg; }catch(_){} return { ok:false, error: msg }; }
+        return data && data.ok ? data : { ok:false, error: (data && data.error) || 'That didn’t work' };
+      },
+      done: d => `Anonymised (${d.ref}) — recorded in the audit log`,
+    });
   }
   function coolingOffModal(id){
     const p = A.pdata, m = (A.mpay || []).find(x => String(x.id) === String(id)); if(!m || !m.cooling_off) return;
@@ -1509,6 +1576,8 @@ details.ad-d pre{white-space:pre-wrap;font:12px/1.45 var(--mono);color:var(--ivo
     if(t.matches('[data-refund-stripe]')){ refundStripeModal(t.dataset.refundStripe); return true; }
     if(t.matches('[data-refcheck]')){ refundCheck(t.dataset.refcheck, t); return true; }
     if(t.matches('[data-coolingoff]')){ coolingOffModal(t.dataset.coolingoff); return true; }
+    if(t.matches('[data-pdexport]')){ pdExportModal(); return true; }
+    if(t.matches('[data-perase]')){ pdEraseModal(); return true; }
     if(t.matches('[data-outcheck]')){ outsideCheckModal(t.dataset.outcheck); return true; }
     if(t.matches('[data-cbdecide]')){ chargebackModal(t.dataset.cbdecide); return true; }
     if(t.matches('[data-recrun]')){ reconRun(t); return true; }
