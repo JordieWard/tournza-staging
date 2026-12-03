@@ -310,6 +310,9 @@
   .faq summary::after{content:"+";font-weight:400;color:var(--blue-2);font-size:22px}
   .faq details[open] summary::after{content:"–"}
   .faq p{color:var(--muted-2);padding:0 2px 18px;margin:0}
+  .faq summary{gap:14px}
+  .faq-page .faq{margin-top:6px}
+  .faq-page h3{margin-top:38px}
 
   /* ---------- forms ---------- */
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -2218,6 +2221,7 @@
       <span class="eyebrow">Questions</span>
       <h2 style="margin-top:10px">Before you join</h2>
       <div class="faq" id="faq"></div>
+      <p class="form-note" style="margin-top:16px">More in the <a data-link="faq" href="#faq" style="color:var(--blue-2)">full FAQ</a>.</p>
     </div>
   </section>
 </div>
@@ -2447,6 +2451,18 @@
 </div>
 
 <!-- ================= FAIR PLAY ================= -->
+<div class="route" id="route-faq">
+  <section class="block">
+    <span class="back" data-link="home">← Home</span>
+    <div class="legal faq-page">
+      <span class="eyebrow">Help</span>
+      <h2 style="margin-top:10px">Questions</h2>
+      <p class="lede" style="margin-top:12px">How membership, tournament nights, matches and prizes work. Anything not here, <a data-link="join" href="#join" style="color:var(--blue-2)">ask us</a>.</p>
+      <div id="faq-all"></div>
+    </div>
+  </section>
+</div>
+
 <div class="route" id="route-rules">
   <section class="block">
     <span class="back" data-link="home">← Home</span>
@@ -2512,7 +2528,7 @@
         <div class="foot-col"><span class="h">Regions</span>
           <a data-link="events">London</a><a data-link="events">North West</a><a data-link="events">West Midlands</a><a data-link="events">Scotland</a><a data-link="events">Wales</a><a data-link="events">All regions</a></div>
         <div class="foot-col"><span class="h">Compete</span>
-          <a data-link="events">Events</a><a data-link="live">Live</a><a data-link="rankings">Rankings</a><a data-link="players">Players</a><a data-link="friendlies">Friendlies</a><a data-link="membership">Membership</a><a data-link="rules">Fair play</a></div>
+          <a data-link="events">Events</a><a data-link="live">Live</a><a data-link="rankings">Rankings</a><a data-link="players">Players</a><a data-link="friendlies">Friendlies</a><a data-link="membership">Membership</a><a data-link="rules">Fair play</a><a data-link="faq">FAQ</a></div>
         <div class="foot-col"><span class="h">Tournza</span>
           <a href="login.html#signup" id="foot-join">Join</a><a data-link="join">Contact</a><a data-link="privacy">Privacy</a><a data-link="terms">Terms</a></div>
       </div>
@@ -2737,12 +2753,42 @@ const INCLUDES = [
   'Your public player profile',
   'Everything in the free account',
 ];
-const FAQ = [
-  ['What does membership cover?','Full membership is £8 a month or £80 a year. It gives you a player profile, ranking eligibility and the ability to enter events. Each event then has an £8 entry, paid separately when you register. Friendlies are free with an account.'],
-  ['What format are events?','Every region runs one tournament each evening, capped at 32 players: a group round robin followed by a knockout to the final, 501 double-out.'],
-  ['When does check-in close?','Check in on the event page between 19:00 and 19:20 on the night (entries close at 19:15). No check-in, no place, and the buy-in isn’t refunded. The draw is at 19:30.'],
-  ['How are prizes paid?','Directly by Tournza once a result is final — after the 24-hour dispute window closes with no open dispute. We’ll confirm the payment method before paid tournaments open.'],
+// WEB-03: one list of questions, grouped. Marked "m" ones also show on the Membership page.
+// Every answer must match the Terms and Fair Play Rules — change them together.
+const FAQ_GROUPS = [
+  ['Membership and payments', [
+    ['What does membership give me?','Membership lets you enter tournaments. It costs £8 a month or £80 a year, and both plans give exactly the same access. Friendlies are free for anyone with an account, member or not.','m'],
+    ['How much is a tournament?','Each tournament has an £8 entry, paid when you enter. £5 of it goes into that night’s prize pool, £1 is Tournza’s platform fee and £2 covers running costs.','m'],
+    ['Can I cancel my membership?','Yes. Within 14 days of joining (your cooling-off period), email admin@tournza.co.uk: your membership ends straight away and we refund what you paid, less a proportionate amount for the days you’ve had it. After that you can cancel at any time to stop your next renewal — your membership carries on until the end of the period you’ve paid for, and the rest of that period isn’t refunded.','m'],
+    ['Can I get my entry fee back?','Not if you withdraw or don’t check in. If a tournament is cancelled, or a payment couldn’t give you a place, your entry is refunded in full to the card you paid with.'],
+  ]],
+  ['Tournament nights', [
+    ['When are tournaments?','There’s one tournament in every UK region every evening. Entries close at 19:15. Check in on the event page between 19:00 and 19:20, cam on and ready — no check-in, no place. The draw is at 19:30 and the first matches start straight after.','m'],
+    ['Which tournament can I enter?','Only the one in your own region. You set your region on your <a data-link="account" href="#account" style="color:var(--blue-2)">account</a> page.'],
+    ['What if not enough players turn up?','If fewer than 4 players check in, or the draw hasn’t run by 19:35, the night is cancelled and every entry is refunded.'],
+    ['How does the night run?','Everyone is drawn into groups and plays everyone else in their group once. The top two in each group go through to a knockout, all the way to the final. The number of groups depends on how many check in: 4–5 players is one group and the top two play the final; 6–11 is two groups into semi-finals; 12–23 is four groups into quarter-finals; 24–32 is eight groups into the last 16.'],
+    ['How long are the matches?','All 501, double-out. Group matches are best of 3 legs, the last 16 and quarter-finals best of 5, and the semi-finals and final best of 7.'],
+    ['How are group places decided?','Two points for a win. If players are level on points, it goes to leg difference, then legs won against the throw, then three-dart average, then the matches between the players who are level. If two players still can’t be separated for a place that goes through, it’s settled by a bull-off on camera, overseen by an official.'],
+    ['Can I play Friendlies on a tournament night?','Not while you’re still in the tournament. As soon as you’re knocked out, Friendlies are open again.'],
+  ]],
+  ['Matches and fair play', [
+    ['What do I need to play?','A regulation board (bullseye 1.73 m from the floor, 2.37 m oche) and a webcam that shows both the board and your throwing action for the whole match. You must be 18 or over. The full <a data-link="rules" href="#rules" style="color:var(--blue-2)">fair-play rules</a> apply to every event.'],
+    ['What if my opponent doesn’t turn up?','Each match room gives both players 3 minutes to join. If only one of you turns up, that player wins by walkover. If neither does, it counts as a loss for both in the groups; in the knockout both players are out and their next opponent goes through. A match that’s left with nobody in the room for 5 minutes is closed the same way.'],
+    ['Can I concede a match?','Yes, from the match room. Your opponent wins the match.'],
+    ['What if something goes wrong in a match?','Use Report a problem in the match room, or on your account page, during the match or up to 24 hours after it finishes. No-shows, walkovers and abandoned matches are decided automatically and can’t be reported. You can also email admin@tournza.co.uk with your event and the time of the incident.'],
+    ['Are matches recorded?','No. Tournza doesn’t currently record match video. Disputes are reviewed using the match’s scoring log, timestamps and both players’ accounts.'],
+  ]],
+  ['Prizes and rankings', [
+    ['How is the prize pool split?','Winner 50%, runner-up 30% and each losing semi-finalist 10%. A semi-finalist prize is only paid when it’s at least the £8 entry fee (from 16 players); otherwise it’s winner 60% and runner-up 40%. If a prize place can’t be awarded — for example, the final isn’t played — that money is held and Tournza decides, with a recorded reason, how it’s paid out or refunded. It’s never simply kept.'],
+    ['When are prizes paid?','Directly by Tournza once a result is final: after the 24-hour dispute window has closed with no open dispute. We’ll confirm the payment method before paid tournaments open. Winners are responsible for any tax on prizes.','m'],
+    ['How do rankings work?','Every tournament you finish earns ranking points — more the further you go, and more on bigger nights. They count towards both the national <a data-link="rankings" href="#rankings" style="color:var(--blue-2)">rankings</a> and your <a data-link="regional" href="#regional" style="color:var(--blue-2)">region’s table</a>.'],
+  ]],
+  ['Your account', [
+    ['Can other players see my email?','No. Other players see your player name, region and results — never your email address. See our <a data-link="privacy" href="#privacy" style="color:var(--blue-2)">Privacy Policy</a>.'],
+    ['How do I get in touch?','Use the <a data-link="join" href="#join" style="color:var(--blue-2)">contact form</a> or email admin@tournza.co.uk.'],
+  ]],
 ];
+const faqItem = ([q,a]) => `<details><summary>${q}</summary><p>${a}</p></details>`;
 
 /* ---------------- renderers ---------------- */
 const $=(s,r=document)=>r.querySelector(s);
@@ -3396,7 +3442,8 @@ async function pfLoadMatches(p){
 
 function renderMembership(){
   $('#incl').innerHTML = INCLUDES.map(t=>`<li><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8.2" stroke="#1fc97a" stroke-width="1.4"/><path d="M5.4 9.2l2.3 2.3 4.6-4.8" stroke="#1fc97a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${t}</span></li>`).join('');
-  $('#faq').innerHTML = FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+  $('#faq').innerHTML = FAQ_GROUPS.flatMap(g=>g[1]).filter(x=>x[2]==='m').map(faqItem).join('');
+  $('#faq-all').innerHTML = FAQ_GROUPS.map(([h,items])=>`<h3>${h}</h3><div class="faq">${items.map(faqItem).join('')}</div>`).join('');
 }
 
 function buildTicker(){
@@ -3415,7 +3462,7 @@ function buildTicker(){
 }
 
 /* ---------------- router ---------------- */
-const ROUTES=['home','events','event','tournament','live','rankings','regional','players','player','friendlies','membership','join','account','privacy','terms','rules'];
+const ROUTES=['home','events','event','tournament','live','rankings','regional','players','player','friendlies','membership','join','account','privacy','terms','rules','faq'];
 // True once we've left the homepage and created a browser-history "anchor"
 // for it — see go() below. Reset to false once we're back on it, so leaving
 // again later still sets up a fresh anchor for the next Back press.
